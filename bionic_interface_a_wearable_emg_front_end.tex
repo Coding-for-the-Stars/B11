@@ -1,0 +1,295 @@
+\usepackage{graphicx}
+\usepackage{float} 
+
+\documentclass[11pt, a4paper]{article}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage[english, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{BIONIC INTERFACE: A Wearable EMG Front-End}
+\author{B11: Unknowns}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{The Input Signal}
+\begin{itemize}
+    \item EMG signals ranging from 100 microvolts to 2 millivolts in magnitude and mainly lie in the frequency range of 20--500 Hz.
+    \item 50 Hz powerline noise in both common-mode and differential (because of skin-electrode impedance mismatch) forms.
+    \item Low frequency baseline variations caused by motion artifacts, and high-frequency noise.
+    \item DC offsets due to skin-electrode interface.
+    \item The final output needs to be smooth DC voltage in the range 0--3.3 V after nullifying the effects of all the interfering noise.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture1.png}
+    \caption{}
+    \label{}
+\end{figure}
+
+\section{The Circuit}
+Signal processing flow:
+\begin{enumerate}
+    \item Instrumentation amplifier
+    \item Active Twin T Notch Filter
+    \item Passive First-Order High-Pass Filter
+    \item Two Passive First Order Low-Pass Filters
+    \item Two non-inverting amplifiers
+    \item Passive First-Order High-Pass Filter
+    \item Full-Wave Precision rectifier
+    \item Passive First-Order Low-Pass Filter (as a smoother)
+\end{enumerate}
+
+\section{Circuit Stages}
+
+\subsection{IN-AMP (LT-1167)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture2.png}
+    \caption{}
+    \label{}
+\end{figure}
+\begin{itemize}
+    \item Rejects common-mode voltage noise.
+    \item Offers a very high CMRR (90--115 dB).
+    \item Offers a very high input impedance.
+    \item Uses a 16.47 k$\Omega$ gain resistor $R$ to set gain $G$ to 4 as governed by the equation:
+    \[
+        G = 1 + \frac{49.4\text{ k}\Omega}{R}
+    \]
+    \item It is made up of three separate op-amps and many resistors internally.
+\end{itemize}
+
+\subsection{Active Twin-T Notch Bandpass Filter}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture3.png}
+    \caption{}
+    \label{}
+\end{figure}
+\begin{itemize}
+    \item Used to reject 50 Hz differential input voltage.
+    \item Notch frequency $f = 50\text{ Hz}$ as given by the equation:
+    \[
+        f = \frac{1}{2\pi R_{16} C_7}
+    \]
+    where $R_{16} = R_{17} = 3.18\text{ k}\Omega$ and $C_7 = C_8 = 1\ \mu\text{F}$.
+    \item The Quality Factor $Q = 20$ is controlled by the equation:
+    \[
+        Q = \frac{1 + (R_{20}/R_{19})}{4}
+    \]
+    where $R_{19} = 1\text{ k}\Omega$ and $R_{20} = 19\text{ k}\Omega$. A high $Q$ gives a more precise attenuation of the selected $f$.
+    \item A passive version is not chosen as those generally give a poorer $Q$.
+\end{itemize}
+
+\subsection{Passive Bandpass Filter from 1 High-pass and 2 Low-pass first-order filters}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture4.png}
+    \caption{}
+    \label{}
+\end{figure}
+\begin{itemize}
+    \item Designed to pass only the frequencies in the range $f_1 = 20\text{ Hz}$ and $f_2 = 500\text{ Hz}$ by combining one first-order passive high-pass filter with the combination of two first-order passive low-pass filters.
+    \item High-pass cutoff frequency:
+    \[
+        f_1 = \frac{1}{2\pi R_3 C_2}
+    \]
+    with $R_3 = 1\text{ k}\Omega$ and $C_2 = 7.958\ \mu\text{F}$.
+    \item Low-pass cutoff frequencies:
+    \[
+        f_2 = \frac{1}{2\pi R_2 C_1} = f_3 = \frac{1}{2\pi R_{15} C_5}
+    \]
+    with $R_2 = 10\text{ k}\Omega$, $C_1 = 31.83\text{ nF}$, $R_{15} = 100\text{ k}\Omega$, and $C_5 = 3.183\text{ nF}$.
+    \item Two low-pass filters are combined so that attenuation after 500 Hz is twice as sharp. Another high-pass filter is connected later and that is why at this stage, only one high-pass filter is employed.
+    \item Resistances are added in an increasing manner so that a filter draws negligible current from the previous one, so that each filter functions as intended.
+\end{itemize}
+
+\subsection{Non-Inverting amplifier followed by a high-pass}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture5.png}
+    \caption{}
+    \label{}
+\end{figure}
+\begin{itemize}
+    \item A single non-inverting amplifier of gain
+    \[
+        G = 1 + \frac{R_7}{R_6}
+    \]
+    is used, where $R_7 = 299\text{ k}\Omega$ and $R_6 = 1\text{ k}\Omega$, to give a gain of 300.
+    \item Using a single op-amp is made possible by a very high Gain Bandwidth Product $P$ of LT1056 (5.5 MHz), which at $G = 300$ gives a bandwidth limit $f = P/G = 18.33\text{ kHz}$, much higher than the maximum 500 Hz.
+    \item Another factor in component selection is low Input Offset voltage (140--800 $\mu$V), which even after a gain of 300, becoming at most 240 mV, does not saturate the op-amp.
+    \item To remove the DC Offset, a high pass with $R_8 = 7.96\text{ k}\Omega$ and $C_3 = 1\ \mu\text{F}$ is used to reject all frequencies below
+    \[
+        f = \frac{1}{2\pi R C} = 20\text{ Hz}.
+    \]
+\end{itemize}
+
+\subsection{Full Wave Precision Rectifier followed by a smoother (low-pass)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture6.png}
+    \caption{}
+    \label{}
+\end{figure}
+\begin{itemize}
+    \item A standard bridge rectifier cannot be used as most of the output lies below 0.7 V, which is the cut-off voltage for a normal silicon-based diode.
+    \item Full-Wave Precision Rectifier uses op-amps to essentially turn the diodes into ideal forms. It is a combination of Half-Wave Precision Rectifier and a summing amplifier.
+    \item LT1056 offers a high slew-rate (9--14 V/$\mu$s), which is essential here because as input changes polarity, output voltage before diode needs to change polarity and change by 1.4 V in an instant.
+    \item The smoother is a low-pass filter with $R_{14} = 10\text{ k}\Omega$ and $C = 10\ \mu\text{F}$ to remove all frequencies above
+    \[
+        f = \frac{1}{2\pi R C} = 1.59\text{ Hz}
+    \]
+    to get a smooth envelope.
+    \item Specifically, BAS316 is chosen as the diode because of its low parasitic capacitance ($< 1.5\text{ pF}$) and hence fast switching times ($< 4\text{ ns}$).
+\end{itemize}
+
+\section{Tests}
+The presentation includes the following simulation test plots:
+\begin{itemize}
+    \item TEST-01
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture7.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-02
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture8.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-03
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture9.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-04
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture10.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-05 (300mV)
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture11.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-05 (-300mV)
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture12.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-06
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture13.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-07
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture14.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-08
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture15.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-09
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture16.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-10
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture17.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-11
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture18.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-12
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture19.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-13
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture20.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-14 (Common-Mode)
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture21.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-14 (CMRR Test)
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture22.png}
+    \caption{}
+    \label{}
+\end{figure}
+    \item TEST-14 (Noise Test) -- Total RMS noise (20 Hz to 500 Hz): 4.0952 $\mu$V
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Picture23.png}
+    \caption{}
+    \label{}
+\end{figure}
+\end{itemize}
+
+\section{Schematics}
+\url{https://drive.google.com/drive/folders/1MZeHT4HE27YJkg6c74B0h6eqi7h0vKpM?usp=sharing}
+
+\section{References}
+\begin{itemize}
+    \item A Comparative Study of Different Human Skin Impedance Models | IEEE Conference Publication | IEEE Xplore
+    \item LT1056 Datasheet and Product Info | Analog Devices
+    \item LT1167 Datasheet and Product Info | Analog Devices
+    \item Half Wave and Full Wave Precision Rectifier Circuit using Op-Amp
+    \item MT-225 (Rev. A)
+    \item BAS316 (High-speed switching diode) | Nexperia
+    \item EMG Explained: What Does Electromyography Really Measure?
+    \item Fundamentals of Electric Circuits (Alexander and Sadiku) (6th Edition)
+\end{itemize}
+
+\end{document}
